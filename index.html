@@ -1,0 +1,2306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#7f1d1d" />
+  <title>Secret Santa — The 18th Drop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      /* Authentic Warm Christmas Palette */
+      --pine-deep: #0b2e23;
+      --pine-mid: #134636;
+      --pine-light: #1e624c;
+      --crimson-deep: #7f1d1d;
+      --crimson: #b91c1c;
+      --crimson-bright: #dc2626;
+      --cream: #fbf6ec;
+      --cream-card: #fffdf8;
+      --cream-warm: #f3ead8;
+      --gold: #f59e0b;
+      --gold-bright: #fcd34d;
+      --gold-dark: #b45309;
+      --ink: #231914;
+      --ink-muted: #6c5b50;
+      --emerald-ok: #15803d;
+
+      --font-serif: 'Fraunces', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 50% 0%, #991b1b 0%, #3b0d11 38%, #0a291f 100%);
+      color: var(--cream);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Desktop framing so it feels like a native mobile app everywhere */
+    .phone-viewport {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 18%, rgba(220, 38, 38, 0.38) 0%, transparent 58%),
+        radial-gradient(ellipse at 50% 82%, rgba(245, 158, 11, 0.16) 0%, transparent 60%),
+        linear-gradient(175deg, #5c1216 0%, #153c2e 52%, #09241b 100%);
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.65);
+    }
+
+    @media (min-width: 500px) {
+      .phone-viewport {
+        height: min(94dvh, 860px);
+        margin-top: min(3dvh, 24px);
+        border-radius: 34px;
+        border: 3px solid rgba(252, 211, 77, 0.35);
+      }
+    }
+
+    /* Candy-cane top accent strip */
+    .candy-strip {
+      height: 6px;
+      width: 100%;
+      flex-shrink: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        #dc2626 0px,
+        #dc2626 10px,
+        #fffdf8 10px,
+        #fffdf8 20px,
+        #15803d 20px,
+        #15803d 30px,
+        #fffdf8 30px,
+        #fffdf8 40px
+      );
+      z-index: 20;
+    }
+
+    /* ============================================================
+       3D WEBGL STAGE (FULL BLEED BEHIND HUD)
+    ============================================================ */
+    #sceneCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 2;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #sceneCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* ============================================================
+       TOP MOBILE HEADER + DATE PILLS
+    ============================================================ */
+    .top-hud {
+      position: relative;
+      z-index: 15;
+      padding: 12px 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 46, 35, 0.78);
+      border: 1px solid rgba(252, 211, 77, 0.38);
+      backdrop-filter: blur(12px);
+      padding: 6px 12px 6px 8px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ef4444, #991b1b);
+      border: 1.5px solid #fcd34d;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 0.72rem;
+      color: #fffdf8;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 0.92rem;
+      letter-spacing: 0.01em;
+      color: var(--cream);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-pill {
+      appearance: none;
+      border: 1px solid rgba(255, 253, 248, 0.25);
+      background: rgba(20, 14, 12, 0.45);
+      backdrop-filter: blur(10px);
+      color: var(--cream);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 7px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.2s ease;
+    }
+
+    .icon-pill:active {
+      transform: scale(0.94);
+    }
+
+    .dates-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .date-tag {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(10px);
+    }
+
+    .date-tag.today {
+      background: rgba(251, 246, 236, 0.14);
+      border: 1px solid rgba(251, 246, 236, 0.25);
+      color: var(--cream);
+    }
+
+    .date-tag.event {
+      background: rgba(185, 28, 28, 0.72);
+      border: 1px solid rgba(252, 211, 77, 0.55);
+      color: #fffdf8;
+      box-shadow: 0 4px 16px rgba(185, 28, 28, 0.35);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold-bright);
+      box-shadow: 0 0 8px var(--gold-bright);
+      animation: twinkle 1.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes twinkle {
+      from { opacity: 0.5; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* ============================================================
+       FLOATING CHECK-IN CARD (TOP-CENTER OVER 3D SCENE)
+    ============================================================ */
+    .checkin-wrap {
+      position: relative;
+      z-index: 15;
+      padding: 2px 14px 0;
+      pointer-events: none;
+    }
+
+    .checkin-card {
+      pointer-events: auto;
+      background: rgba(255, 253, 248, 0.95);
+      color: var(--ink);
+      border-radius: 18px;
+      padding: 10px 12px;
+      border: 2px solid rgba(245, 158, 11, 0.5);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), inset 0 1px 0 #ffffff;
+      transition: transform 0.2s ease, border-color 0.25s ease;
+    }
+
+    .checkin-card.shake {
+      animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      border-color: var(--crimson-bright);
+    }
+
+    .checkin-card.verified {
+      border-color: var(--emerald-ok);
+      background: #f4fbf6;
+    }
+
+    @keyframes shake {
+      10%, 90% { transform: translateX(-3px); }
+      20%, 80% { transform: translateX(5px); }
+      30%, 50%, 70% { transform: translateX(-6px); }
+      40%, 60% { transform: translateX(6px); }
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .name-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--cream-warm);
+      border: 1.5px solid rgba(35, 25, 20, 0.14);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .name-input::placeholder {
+      color: #8c7a6e;
+      font-weight: 500;
+    }
+
+    .name-input:focus {
+      border-color: var(--crimson);
+      background: #ffffff;
+    }
+
+    .name-input:disabled {
+      background: #e3f5e8;
+      border-color: rgba(21, 128, 61, 0.35);
+      color: #14532d;
+    }
+
+    .btn-checkin {
+      appearance: none;
+      border: none;
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      color: #fffdf8;
+      font-family: var(--font-sans);
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 11px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 0 #5c0f0f, 0 6px 14px rgba(185, 28, 28, 0.28);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .btn-checkin:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #5c0f0f;
+    }
+
+    .btn-checkin.switch-mode {
+      background: linear-gradient(180deg, #15803d 0%, #14532d 100%);
+      box-shadow: 0 3px 0 #092c17;
+    }
+
+    .checkin-msg {
+      margin-top: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 17px;
+    }
+
+    .checkin-msg.err { color: var(--crimson); }
+    .checkin-msg.ok { color: var(--emerald-ok); }
+
+    /* ============================================================
+       CENTER SWIPE HINT & BOTTOM ACTION DECK
+    ============================================================ */
+    .spacer-3d {
+      flex: 1;
+      position: relative;
+      z-index: 8;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 8px;
+    }
+
+    .swipe-hint {
+      background: rgba(11, 46, 35, 0.72);
+      border: 1px solid rgba(252, 211, 77, 0.32);
+      backdrop-filter: blur(8px);
+      color: var(--gold-bright);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      opacity: 0.92;
+      transition: opacity 0.25s ease;
+    }
+
+    .bottom-deck {
+      position: relative;
+      z-index: 15;
+      padding: 8px 14px max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: linear-gradient(180deg, transparent 0%, rgba(9, 36, 27, 0.88) 38%, rgba(7, 27, 20, 0.98) 100%);
+    }
+
+    /* Tactile 3D Push Button */
+    .btn-spin-3d {
+      appearance: none;
+      width: 100%;
+      border: none;
+      border-radius: 18px;
+      padding: 16px 20px;
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.02em;
+      color: #2c1406;
+      background: linear-gradient(180deg, #fde68a 0%, #f59e0b 68%, #d97706 100%);
+      box-shadow:
+        0 6px 0 #92400e,
+        0 14px 28px rgba(0, 0, 0, 0.42),
+        inset 0 2px 0 rgba(255, 255, 255, 0.65);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn-spin-3d:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #92400e, 0 6px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-spin-3d:disabled {
+      opacity: 0.48;
+      filter: grayscale(0.45);
+      cursor: not-allowed;
+      box-shadow: 0 4px 0 #5c3a14;
+    }
+
+    .deck-subrow {
+      display: flex;
+      gap: 8px;
+    }
+
+    .drawer-trigger {
+      flex: 1;
+      appearance: none;
+      background: rgba(255, 253, 248, 0.11);
+      border: 1px solid rgba(255, 253, 248, 0.2);
+      color: var(--cream);
+      border-radius: 13px;
+      padding: 10px 11px;
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      white-space: nowrap;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .pill-count {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      background: rgba(252, 211, 77, 0.2);
+      color: var(--gold-bright);
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(252, 211, 77, 0.35);
+      white-space: nowrap;
+    }
+
+    /* ============================================================
+       OPENING BIG CHRISTMAS DISCLAIMER (MOBILE-FIRST)
+    ============================================================ */
+    .disclaimer-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(220, 38, 38, 0.85) 0%, rgba(127, 29, 29, 0.96) 45%, rgba(11, 46, 35, 0.99) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 16px max(18px, env(safe-area-inset-bottom));
+      overflow-y: auto;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .disclaimer-overlay.hidden {
+      opacity: 0;
+      transform: translateY(18px) scale(0.98);
+      pointer-events: none;
+    }
+
+    .poster-card {
+      background: var(--cream-card);
+      color: var(--ink);
+      border-radius: 26px;
+      padding: 20px 18px;
+      border: 3px solid var(--gold-bright);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .poster-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #dc2626 0px,
+        #dc2626 10px,
+        #fffdf8 10px,
+        #fffdf8 20px,
+        #15803d 20px,
+        #15803d 30px,
+        #fffdf8 30px,
+        #fffdf8 40px
+      );
+    }
+
+    .poster-dates {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      margin-bottom: 14px;
+    }
+
+    .poster-chip {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 999px;
+    }
+
+    .poster-chip.today {
+      background: var(--cream-warm);
+      color: var(--ink);
+      border: 1px solid rgba(35, 25, 20, 0.16);
+    }
+
+    .poster-chip.event {
+      background: var(--crimson);
+      color: #fffdf8;
+    }
+
+    .mega-headline {
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: clamp(2.15rem, 9vw, 2.95rem);
+      line-height: 0.96;
+      letter-spacing: -0.02em;
+      color: var(--crimson-deep);
+      margin-bottom: 10px;
+    }
+
+    .mega-headline .green {
+      color: var(--pine-mid);
+    }
+
+    .poster-sub {
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+      font-weight: 500;
+    }
+
+    .poster-sub strong {
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .rule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--cream-warm);
+      padding: 10px 12px;
+      border-radius: 14px;
+      border-left: 4px solid var(--crimson);
+    }
+
+    .rule-item:nth-child(2) {
+      border-left-color: var(--pine-mid);
+    }
+
+    .rule-item:nth-child(3) {
+      border-left-color: var(--gold-dark);
+    }
+
+    .rule-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: #ffffff;
+      color: var(--ink);
+      padding: 3px 7px;
+      border-radius: 8px;
+      border: 1px solid rgba(35, 25, 20, 0.12);
+      flex-shrink: 0;
+    }
+
+    .rule-text {
+      font-size: 0.8rem;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+
+    .rule-text strong {
+      display: block;
+      font-size: 0.83rem;
+      margin-bottom: 1px;
+    }
+
+    .btn-enter-3d {
+      appearance: none;
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 15px 18px;
+      background: linear-gradient(180deg, #15803d 0%, #0f5132 100%);
+      color: #fffdf8;
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 1.08rem;
+      box-shadow: 0 5px 0 #072e1c, 0 12px 24px rgba(15, 81, 50, 0.35);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .btn-enter-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #072e1c;
+    }
+
+    .poster-foot {
+      text-align: center;
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: rgba(255, 253, 248, 0.75);
+      letter-spacing: 0.06em;
+    }
+
+    /* ============================================================
+       SINGLE-PERSON GIFT UNWRAP REVEAL CARD
+    ============================================================ */
+    .reveal-sheet {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 40;
+      background: var(--cream-card);
+      color: var(--ink);
+      border-radius: 24px;
+      padding: 20px 18px 18px;
+      border: 3px solid var(--gold);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      transform: translateY(120%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+    }
+
+    .reveal-sheet.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .reveal-kicker {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: #fee2e2;
+      color: var(--crimson-deep);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .reveal-sub {
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .reveal-name {
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: clamp(2.2rem, 9vw, 3rem);
+      line-height: 1.05;
+      color: var(--crimson);
+      margin: 8px 0 10px;
+      text-shadow: 0 2px 0 rgba(245, 158, 11, 0.25);
+    }
+
+    .reveal-note {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    .seal-track {
+      width: 100%;
+      height: 5px;
+      background: var(--cream-warm);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .seal-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--crimson), var(--gold));
+      transform-origin: left center;
+      transition: transform 0.25s linear;
+    }
+
+    .btn-seal-wrap {
+      appearance: none;
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      background: linear-gradient(180deg, #15803d 0%, #0f5132 100%);
+      color: #fffdf8;
+      font-family: var(--font-sans);
+      font-weight: 800;
+      font-size: 0.88rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      box-shadow: 0 4px 0 #072e1c;
+      cursor: pointer;
+    }
+
+    .btn-seal-wrap:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #072e1c;
+    }
+
+    /* ============================================================
+       SLIDE-UP BOTTOM SHEET DRAWER (ROSTER & INDEXEDDB LOGS)
+    ============================================================ */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 45;
+      background: rgba(5, 16, 12, 0.65);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-drawer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      max-height: 82dvh;
+      background: var(--cream-card);
+      color: var(--ink);
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      border-top: 3px solid var(--gold);
+      display: flex;
+      flex-direction: column;
+      transform: translateY(105%);
+      transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .bottom-drawer.open {
+      transform: translateY(0);
+    }
+
+    .drawer-handle {
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(35, 25, 20, 0.2);
+      margin: 10px auto 6px;
+      flex-shrink: 0;
+    }
+
+    .drawer-head {
+      padding: 6px 18px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(35, 25, 20, 0.08);
+    }
+
+    .drawer-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--cream-warm);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .drawer-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .drawer-tab.active {
+      background: var(--crimson);
+      color: #fffdf8;
+      box-shadow: 0 2px 8px rgba(185, 28, 28, 0.25);
+    }
+
+    .drawer-close {
+      appearance: none;
+      border: 1px solid rgba(35, 25, 20, 0.14);
+      background: var(--cream-warm);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .drawer-body {
+      padding: 14px 18px 22px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .roster-card {
+      background: var(--cream-warm);
+      border: 1.5px solid rgba(35, 25, 20, 0.1);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .roster-card.locked {
+      background: #e9f7ed;
+      border-color: rgba(21, 128, 61, 0.45);
+    }
+
+    .roster-name {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--ink);
+    }
+
+    .roster-status {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .roster-card.locked .roster-status {
+      color: var(--emerald-ok);
+    }
+
+    .history-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-empty {
+      text-align: center;
+      padding: 26px 14px;
+      background: var(--cream-warm);
+      border-radius: 14px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .history-card {
+      background: var(--cream-warm);
+      border-radius: 14px;
+      padding: 12px 14px;
+      border-left: 4px solid var(--crimson);
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .history-who {
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: var(--crimson-deep);
+    }
+
+    .history-time {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--ink-muted);
+    }
+
+    .history-msg {
+      font-size: 0.82rem;
+      line-height: 1.4;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .db-bar {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(35, 25, 20, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .db-label {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .db-green {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald-ok);
+    }
+
+    .btn-reset-db {
+      appearance: none;
+      border: 1px solid rgba(185, 28, 28, 0.35);
+      background: #fee2e2;
+      color: var(--crimson-deep);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* Reset Confirm Overlay */
+    .confirm-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 70;
+      background: rgba(11, 46, 35, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .confirm-modal.open {
+      display: flex;
+    }
+
+    .confirm-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--cream-card);
+      color: var(--ink);
+      border-radius: 20px;
+      padding: 20px;
+      border: 2px solid var(--crimson);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .confirm-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+      color: var(--crimson-deep);
+    }
+
+    .confirm-card p {
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    .confirm-btns {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .btn-wipe {
+      appearance: none;
+      border: none;
+      background: var(--crimson);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="phone-viewport">
+    <div class="candy-strip"></div>
+
+    <!-- REAL 3D WEBGL CHRISTMAS CAROUSEL & UNWRAPPING GIFT BOX -->
+    <canvas id="sceneCanvas"></canvas>
+
+    <!-- TOP HUD -->
+    <header class="top-hud">
+      <div class="top-row">
+        <div class="brand-pill">
+          <div class="brand-dot">18</div>
+          <div class="brand-title">Secret Santa Drop</div>
+        </div>
+        <div class="hud-actions">
+          <button id="soundToggleBtn" class="icon-pill" type="button">SFX: ON</button>
+          <button id="rulesOpenBtn" class="icon-pill" type="button">RULES</button>
+        </div>
+      </div>
+
+      <div class="dates-bar">
+        <div class="date-tag today">TODAY: 16TH DEC</div>
+        <div class="date-tag event"><span class="live-dot"></span> EVENT: 18TH DEC</div>
+      </div>
+    </header>
+
+    <!-- CHECK-IN GATE -->
+    <div class="checkin-wrap">
+      <div id="checkinCard" class="checkin-card">
+        <div class="input-row">
+          <input
+            id="playerNameInput"
+            class="name-input"
+            type="text"
+            autocomplete="off"
+            autocapitalize="words"
+            spellcheck="false"
+            placeholder="Type your name to unlock ring..."
+            aria-label="Enter your name"
+          />
+          <button id="verifyNameBtn" class="btn-checkin" type="button">UNLOCK</button>
+        </div>
+        <div id="checkinMsg" class="checkin-msg">
+          <span>Enter your exact roster name before spinning.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE 3D AREA SPACER -->
+    <div class="spacer-3d">
+      <div id="swipeHint" class="swipe-hint">Check in first, then swipe 3D ring or tap Spin</div>
+    </div>
+
+    <!-- BOTTOM ACTION DECK -->
+    <footer class="bottom-deck">
+      <button id="spinBtn" class="btn-spin-3d" type="button" disabled>
+        <span>SPIN THE 3D GIFT RING</span>
+      </button>
+
+      <div class="deck-subrow">
+        <button id="openRosterBtn" class="drawer-trigger" type="button">
+          <span>6 Boys</span>
+          <span id="rosterCountPill" class="pill-count">0 / 6</span>
+        </button>
+        <button id="openHistoryBtn" class="drawer-trigger" type="button">
+          <span>History DB</span>
+          <span id="historyCountPill" class="pill-count">0 LOGS</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- SINGLE-PERSON UNWRAPPED GIFT REVEAL SHEET -->
+    <section id="revealSheet" class="reveal-sheet" aria-live="polite">
+      <div class="reveal-kicker">EYES ONLY // GIFT UNWRAPPED</div>
+      <div id="revealSub" class="reveal-sub">Secret Santa pick locked for —</div>
+      <div id="revealName" class="reveal-name">-------</div>
+      <div class="reveal-note">Auto-wrapping in <span id="sealTimer">25</span>s so nobody else sees this.</div>
+      <div class="seal-track">
+        <div id="sealFill" class="seal-fill"></div>
+      </div>
+      <button id="sealBtn" class="btn-seal-wrap" type="button">GOT IT — WRAP &amp; CLEAR SCREEN</button>
+    </section>
+
+    <!-- OPENING BIG CHRISTMAS DISCLAIMER -->
+    <section id="disclaimerOverlay" class="disclaimer-overlay" role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
+      <div class="poster-card">
+        <div class="poster-dates">
+          <span class="poster-chip today">TODAY'S DATE: 16TH DEC</span>
+          <span class="poster-chip event">EVENT DAY: 18TH DEC (2 DAYS)</span>
+        </div>
+
+        <h1 id="disclaimerTitle" class="mega-headline">
+          EVENT IS ON THE 18TH.<br />
+          <span class="green">TODAY IS THE 16TH.</span>
+        </h1>
+
+        <p class="poster-sub">
+          <strong>Boys' Christmas Secret Santa.</strong> Six names, hidden 3D mystery gift boxes, blind spin. Only you see who you pulled.
+        </p>
+
+        <div class="rule-list">
+          <div class="rule-item">
+            <span class="rule-badge">01</span>
+            <div class="rule-text">
+              <strong>Roster Only (6 Boys)</strong>
+              Enter your exact name to unlock the 3D ring. Anyone outside the 6 is blocked.
+            </div>
+          </div>
+          <div class="rule-item">
+            <span class="rule-badge">02</span>
+            <div class="rule-text">
+              <strong>Swipe or Spin in 3D</strong>
+              All boxes on the 3D ring stay sealed. Swipe the ring with your thumb or hit Spin.
+            </div>
+          </div>
+          <div class="rule-item">
+            <span class="rule-badge">03</span>
+            <div class="rule-text">
+              <strong>Zero Leaks, Zero Duplicates</strong>
+              Every guy gets a random unique bro. Even the host can't see who got who in the logs.
+            </div>
+          </div>
+        </div>
+
+        <button id="enterVaultBtn" class="btn-enter-3d" type="button">
+          LET'S GO — ENTER CHRISTMAS VAULT
+        </button>
+      </div>
+      <div class="poster-foot">BROWSER DB READY (INDEXEDDB) • MOBILE 3D EDITION</div>
+    </section>
+
+    <!-- SLIDE-UP BOTTOM DRAWER (ROSTER & HISTORY) -->
+    <div id="drawerBackdrop" class="drawer-backdrop"></div>
+    <section id="bottomDrawer" class="bottom-drawer" aria-label="Roster and Database History">
+      <div class="drawer-handle"></div>
+      <div class="drawer-head">
+        <div class="drawer-tabs">
+          <button id="tabHistory" class="drawer-tab active" type="button">History Log</button>
+          <button id="tabRoster" class="drawer-tab" type="button">6 Boys Roster</button>
+        </div>
+        <button id="closeDrawerBtn" class="drawer-close" type="button">CLOSE</button>
+      </div>
+
+      <div class="drawer-body">
+        <div id="panelHistory">
+          <div id="historyFeed" class="history-feed">
+            <div class="history-empty">No spins logged yet. First bro to check in spins the 3D gift ring.</div>
+          </div>
+          <div class="db-bar">
+            <div class="db-label">
+              <span class="db-green"></span>
+              <span id="dbStatusText">INDEXEDDB CONNECTED • 0 RECORDS</span>
+            </div>
+            <button id="resetDbBtn" class="btn-reset-db" type="button">RESET DB</button>
+          </div>
+        </div>
+
+        <div id="panelRoster" style="display:none;">
+          <div id="rosterGrid" class="roster-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESET DB CONFIRMATION -->
+    <div id="confirmModal" class="confirm-modal">
+      <div class="confirm-card">
+        <h3>Reset Browser Database?</h3>
+        <p>This clears all spin logs stored in this browser's IndexedDB. Only reset if you were testing before passing it around.</p>
+        <div class="confirm-btns">
+          <button id="cancelResetBtn" class="drawer-close" type="button">CANCEL</button>
+          <button id="confirmResetBtn" class="btn-wipe" type="button">WIPE DB</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    /* ============================================================
+       1. ROSTER & CRYPTO-STYLE DERANGEMENT
+    ============================================================ */
+    const PLAYERS = ['Aditya P', 'Sreerag', 'Bharat', 'Athul', 'Mrinal', 'Rithwik'];
+    const EVENT_SEED = 'THE-18TH-DROP-SECRET-SANTA-DEC-2026-BOYS-ONLY-V1';
+
+    const SLANG_LINES = [
+      (n) => `${n} locked in his target. Zero leaks, pure business.`,
+      (n) => `${n} spun the 3D ring and secured the drop. Ready for the 18th.`,
+      (n) => `${n} unwrapped his mystery bro. Vault sealed tight.`,
+      (n) => `${n} got his Secret Santa pick. Keep quiet till Friday.`,
+      (n) => `${n} claimed his assignment. Stealth mode activated.`,
+      (n) => `${n} locked his target — no snitching, no screenshots.`
+    ];
+
+    function fnv1a(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function buildDerangement(list, seedString) {
+      const rand = mulberry32(fnv1a(seedString));
+      const n = list.length;
+      const perm = Array.from({ length: n }, (_, i) => i);
+      let ok = false;
+      while (!ok) {
+        for (let i = n - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          [perm[i], perm[j]] = [perm[j], perm[i]];
+        }
+        ok = perm.every((v, i) => v !== i);
+      }
+      const map = {};
+      for (let i = 0; i < n; i++) map[list[i]] = list[perm[i]];
+      return map;
+    }
+
+    const ASSIGNMENT_MAP = buildDerangement(PLAYERS, EVENT_SEED);
+
+    /* ============================================================
+       2. BROWSER DATABASE (INDEXEDDB + LOCALSTORAGE FALLBACK)
+    ============================================================ */
+    const DB_NAME = 'SecretSanta3DChristmasDB';
+    const DB_VER = 1;
+    const STORE = 'spins';
+    const LS_KEY = 'ss_3d_christmas_spins_v1';
+
+    let db = null;
+    let useLS = false;
+
+    function openDB() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) {
+          useLS = true;
+          resolve(null);
+          return;
+        }
+        try {
+          const req = indexedDB.open(DB_NAME, DB_VER);
+          req.onupgradeneeded = (e) => {
+            const database = e.target.result;
+            if (!database.objectStoreNames.contains(STORE)) {
+              const s = database.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+              s.createIndex('player', 'player', { unique: true });
+            }
+          };
+          req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+          req.onerror = () => { useLS = true; resolve(null); };
+        } catch {
+          useLS = true;
+          resolve(null);
+        }
+      });
+    }
+
+    function dbGetAll() {
+      return new Promise((resolve) => {
+        if (useLS || !db) {
+          try { resolve(JSON.parse(localStorage.getItem(LS_KEY) || '[]')); }
+          catch { resolve([]); }
+          return;
+        }
+        const tx = db.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      });
+    }
+
+    function dbInsert(rec) {
+      return new Promise((resolve) => {
+        if (useLS || !db) {
+          try {
+            const arr = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+            arr.push({ ...rec, id: Date.now() });
+            localStorage.setItem(LS_KEY, JSON.stringify(arr));
+          } catch { /* ignore */ }
+          resolve(true);
+          return;
+        }
+        const tx = db.transaction(STORE, 'readwrite');
+        const req = tx.objectStore(STORE).add(rec);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+      });
+    }
+
+    function dbWipe() {
+      return new Promise((resolve) => {
+        if (useLS || !db) {
+          try { localStorage.removeItem(LS_KEY); } catch { /* ignore */ }
+          resolve();
+          return;
+        }
+        const tx = db.transaction(STORE, 'readwrite');
+        const req = tx.objectStore(STORE).clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => resolve();
+      });
+    }
+
+    /* ============================================================
+       3. WEB AUDIO FESTIVE CLICK & CHIME SFX
+    ============================================================ */
+    let sfxOn = true;
+    let audioCtx = null;
+
+    function getAudio() {
+      if (!sfxOn) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playBellTick(power = 0.8) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(760 + power * 360, t);
+      osc.frequency.exponentialRampToValueAtTime(190, t + 0.045);
+      gain.gain.setValueAtTime(0.075, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.055);
+    }
+
+    function playUnwrapChime() {
+      const ctx = getAudio();
+      if (!ctx) return;
+      // Warm festive sleigh chime chord
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const t = ctx.currentTime + idx * 0.075;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.09, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.5);
+      });
+    }
+
+    /* ============================================================
+       4. REAL 3D CHRISTMAS SCENE (THREE.JS)
+    ============================================================ */
+    const canvas = document.getElementById('sceneCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 100);
+    const BASE_CAM_POS = new THREE.Vector3(0, 6.5, 15.4);
+    const BASE_LOOK_AT = new THREE.Vector3(0, -0.25, 0);
+    camera.position.copy(BASE_CAM_POS);
+    camera.lookAt(BASE_LOOK_AT);
+
+    function resize3D() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      renderer.setSize(rect.width, rect.height, false);
+      const aspect = rect.width / Math.max(1, rect.height);
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      BASE_CAM_POS.set(0, aspect < 0.65 ? 6.5 : 4.5, aspect < 0.65 ? 15.4 : 10.2);
+      if (!isUnwrapped) {
+        camTargetPos.copy(BASE_CAM_POS);
+      }
+    }
+    window.addEventListener('resize', resize3D);
+
+    // Warm Christmas Studio Lighting
+    scene.add(new THREE.HemisphereLight(0xfff4d4, 0x164e3f, 1.45));
+    scene.add(new THREE.AmbientLight(0xfff1d6, 0.8));
+
+    const keyLight = new THREE.DirectionalLight(0xffeec8, 2.3);
+    keyLight.position.set(4, 9, 7);
+    scene.add(keyLight);
+
+    const frontFill = new THREE.DirectionalLight(0xfff3d6, 1.15);
+    frontFill.position.set(0, 2, 8);
+    scene.add(frontFill);
+
+    const rimRed = new THREE.PointLight(0xff453a, 3.0, 22);
+    rimRed.position.set(-4.5, 3.5, 2.5);
+    scene.add(rimRed);
+
+    const rimGold = new THREE.PointLight(0xfbbf24, 3.2, 22);
+    rimGold.position.set(4.5, 2.5, 3.5);
+    scene.add(rimGold);
+
+    const underPine = new THREE.PointLight(0x10b981, 1.8, 16);
+    underPine.position.set(0, -3.5, 2);
+    scene.add(underPine);
+
+    // Carousel Root Group
+    const carouselGroup = new THREE.Group();
+    carouselGroup.position.y = -0.1;
+    scene.add(carouselGroup);
+
+    // 4A. Candy-Cane Striped Procedural Texture for Outer Ring
+    function makeCandyStripeTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fffdf8';
+      g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = '#c81e1e';
+      for (let x = -128; x < c.width + 128; x += 64) {
+        g.beginPath();
+        g.moveTo(x, 0);
+        g.lineTo(x + 32, 0);
+        g.lineTo(x - 16, c.height);
+        g.lineTo(x - 48, c.height);
+        g.closePath();
+        g.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 1);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // 4B. Mystery "?" Badge Texture for Gift Box Front
+    function makeMysteryTagTexture(index) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fbf6ec';
+      g.beginPath();
+      g.roundRect(14, 14, 228, 228, 36);
+      g.fill();
+      g.lineWidth = 10;
+      g.strokeStyle = '#d97706';
+      g.stroke();
+
+      g.fillStyle = '#991b1b';
+      g.font = '900 118px Georgia, serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('?', 128, 114);
+
+      g.fillStyle = '#14532d';
+      g.font = '700 32px monospace';
+      g.fillText(`BOX #0${index + 1}`, 128, 198);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // Main Rotating 3D Platform Ring
+    const rotorGroup = new THREE.Group();
+    carouselGroup.add(rotorGroup);
+
+    const hollyMat = new THREE.MeshStandardMaterial({
+      color: 0x114232,
+      roughness: 0.36,
+      metalness: 0.25
+    });
+    const crimsonVelvetMat = new THREE.MeshStandardMaterial({
+      color: 0xb91c1c,
+      roughness: 0.42,
+      metalness: 0.15
+    });
+    const goldMetalMat = new THREE.MeshStandardMaterial({
+      color: 0xfcd34d,
+      emissive: 0x78350f,
+      emissiveIntensity: 0.28,
+      roughness: 0.24,
+      metalness: 0.58
+    });
+    const candyMat = new THREE.MeshStandardMaterial({
+      map: makeCandyStripeTexture(),
+      roughness: 0.28,
+      metalness: 0.1
+    });
+
+    // Base disc + Candy-Cane Bevel Rim + Gold Inner Hub
+    const ringBase = new THREE.Mesh(new THREE.CylinderGeometry(2.85, 3.0, 0.34, 48), hollyMat);
+    ringBase.position.y = -0.22;
+    rotorGroup.add(ringBase);
+
+    const candyRim = new THREE.Mesh(new THREE.TorusGeometry(2.92, 0.13, 18, 64), candyMat);
+    candyRim.rotation.x = Math.PI / 2;
+    candyRim.position.y = -0.06;
+    rotorGroup.add(candyRim);
+
+    const innerGoldRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.08, 16, 48), goldMetalMat);
+    innerGoldRing.rotation.x = Math.PI / 2;
+    innerGoldRing.position.y = -0.02;
+    rotorGroup.add(innerGoldRing);
+
+    // Central 3D Golden Star Pedestal
+    const centerPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 0.65, 24), crimsonVelvetMat);
+    centerPillar.position.y = 0.2;
+    rotorGroup.add(centerPillar);
+
+    const starOrnament = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), goldMetalMat);
+    starOrnament.position.y = 0.88;
+    rotorGroup.add(starOrnament);
+
+    // 18 Twinkling Fairy Light Bulbs around the rim
+    const fairyBulbs = [];
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const isWarm = i % 2 === 0;
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: isWarm ? 0xfde68a : 0xff6b6b,
+        emissive: isWarm ? 0xf59e0b : 0xdc2626,
+        emissiveIntensity: 1.3,
+        roughness: 0.15
+      });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), bulbMat);
+      bulb.position.set(Math.sin(a) * 2.92, 0.09, Math.cos(a) * 2.92);
+      rotorGroup.add(bulb);
+      fairyBulbs.push({ mesh: bulb, phase: i * 0.65, baseColor: isWarm ? 1.4 : 1.2 });
+    }
+
+    // 6 Physical 3D Mystery Gift Boxes on the Ring
+    const giftBoxes = [];
+    const BOX_RADIUS = 2.02;
+    const SECTOR_RAD = (Math.PI * 2) / 6;
+
+    for (let i = 0; i < 6; i++) {
+      const angle = i * SECTOR_RAD;
+      const isCrimson = i % 2 === 0;
+      const boxWrapMat = isCrimson ? crimsonVelvetMat : hollyMat;
+      const ribbonMat = isCrimson ? goldMetalMat : new THREE.MeshStandardMaterial({
+        color: 0xef4444,
+        roughness: 0.25,
+        metalness: 0.45
+      });
+
+      const giftGroup = new THREE.Group();
+      giftGroup.position.set(Math.sin(angle) * BOX_RADIUS, 0.36, Math.cos(angle) * BOX_RADIUS);
+      giftGroup.rotation.y = angle;
+
+      // Box Body
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.72, 0.84), boxWrapMat);
+      giftGroup.add(body);
+
+      // Vertical Ribbons
+      const rib1 = new THREE.Mesh(new THREE.BoxGeometry(0.87, 0.73, 0.15), ribbonMat);
+      const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.73, 0.87), ribbonMat);
+      giftGroup.add(rib1, rib2);
+
+      // Mystery "?" Badge on outward front face (positioned cleanly in front of ribbon)
+      const badgeMat = new THREE.MeshStandardMaterial({
+        map: makeMysteryTagTexture(i),
+        roughness: 0.35
+      });
+      const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), badgeMat);
+      badge.position.set(0, 0.02, 0.448);
+      giftGroup.add(badge);
+
+      // Hinged 3D Lid Group (pivots from back edge so it pops open cleanly!)
+      const lidPivot = new THREE.Group();
+      lidPivot.position.set(0, 0.36, -0.45);
+
+      const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.18, 0.92), boxWrapMat);
+      lidMesh.position.set(0, 0.06, 0.45);
+      lidPivot.add(lidMesh);
+
+      const lidRib1 = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.2, 0.16), ribbonMat);
+      lidRib1.position.set(0, 0.06, 0.45);
+      const lidRib2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.94), ribbonMat);
+      lidRib2.position.set(0, 0.06, 0.45);
+      lidPivot.add(lidRib1, lidRib2);
+
+      // 3D Ribbon Bow Loops on Top
+      const bowLeft = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.045, 10, 20), ribbonMat);
+      bowLeft.position.set(-0.13, 0.22, 0.45);
+      bowLeft.rotation.set(Math.PI / 2, 0.35, 0);
+      const bowRight = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.045, 10, 20), ribbonMat);
+      bowRight.position.set(0.13, 0.22, 0.45);
+      bowRight.rotation.set(Math.PI / 2, -0.35, 0);
+      lidPivot.add(bowLeft, bowRight);
+
+      giftGroup.add(lidPivot);
+
+      // Inner Golden Glow Core (visible when box unwraps!)
+      const glowOrb = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.24, 1),
+        new THREE.MeshStandardMaterial({
+          color: 0xfef08a,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 2.2,
+          roughness: 0.1
+        })
+      );
+      glowOrb.position.set(0, 0.05, 0);
+      glowOrb.scale.set(0.01, 0.01, 0.01);
+      giftGroup.add(glowOrb);
+
+      rotorGroup.add(giftGroup);
+      giftBoxes.push({ group: giftGroup, lidPivot, glowOrb, baseY: 0.36, index: i });
+    }
+
+    // Front Stationary 3D Pointer / Ticker Arm (mounted neatly at the front rim)
+    const pointerGroup = new THREE.Group();
+    pointerGroup.position.set(0, 0.22, 3.38);
+    carouselGroup.add(pointerGroup);
+
+    const pointerCone = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.56, 16), goldMetalMat);
+    pointerCone.rotation.x = -Math.PI * 0.58;
+    pointerGroup.add(pointerCone);
+
+    const pointerCap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 14), crimsonVelvetMat);
+    pointerCap.position.set(0, 0.14, 0.18);
+    pointerGroup.add(pointerCap);
+
+    // Soft radial circle texture for snowflakes & sparkles (no square pixels)
+    function makeCircleSprite(colorHex) {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+      grad.addColorStop(0, colorHex);
+      grad.addColorStop(0.45, colorHex);
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // 3D Falling Snowflakes Particle Field
+    const SNOW_COUNT = 140;
+    const snowPositions = new Float32Array(SNOW_COUNT * 3);
+    const snowSpeeds = new Float32Array(SNOW_COUNT);
+    for (let i = 0; i < SNOW_COUNT; i++) {
+      snowPositions[i * 3] = (Math.random() - 0.5) * 14;
+      snowPositions[i * 3 + 1] = (Math.random() - 0.5) * 10;
+      snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 10 - 1;
+      snowSpeeds[i] = 0.008 + Math.random() * 0.018;
+    }
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+    const snowMat = new THREE.PointsMaterial({
+      map: makeCircleSprite('rgba(255, 253, 248, 0.95)'),
+      size: 0.16,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.85
+    });
+    const snowPoints = new THREE.Points(snowGeo, snowMat);
+    scene.add(snowPoints);
+
+    // 3D Unwrap Sparkle Burst Particles
+    const SPARK_COUNT = 48;
+    const sparkPos = new Float32Array(SPARK_COUNT * 3);
+    const sparkVel = [];
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      sparkVel.push(new THREE.Vector3());
+    }
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+    const sparkMat = new THREE.PointsMaterial({
+      map: makeCircleSprite('rgba(252, 211, 77, 1)'),
+      size: 0.24,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0
+    });
+    const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+    scene.add(sparkPoints);
+
+    function trigger3DSparkBurst(worldPos) {
+      const attr = sparkGeo.getAttribute('position');
+      for (let i = 0; i < SPARK_COUNT; i++) {
+        attr.setXYZ(i, worldPos.x, worldPos.y + 0.3, worldPos.z);
+        const theta = Math.random() * Math.PI * 2;
+        const speed = 0.03 + Math.random() * 0.06;
+        sparkVel[i].set(
+          Math.cos(theta) * speed,
+          0.05 + Math.random() * 0.09,
+          Math.sin(theta) * speed
+        );
+      }
+      attr.needsUpdate = true;
+      sparkMat.opacity = 1;
+    }
+
+    /* ============================================================
+       5. APP STATE & DOM REFERENCES
+    ============================================================ */
+    const disclaimerOverlay = document.getElementById('disclaimerOverlay');
+    const enterVaultBtn = document.getElementById('enterVaultBtn');
+    const rulesOpenBtn = document.getElementById('rulesOpenBtn');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+
+    const checkinCard = document.getElementById('checkinCard');
+    const playerNameInput = document.getElementById('playerNameInput');
+    const verifyNameBtn = document.getElementById('verifyNameBtn');
+    const checkinMsg = document.getElementById('checkinMsg');
+    const swipeHint = document.getElementById('swipeHint');
+    const spinBtn = document.getElementById('spinBtn');
+
+    const revealSheet = document.getElementById('revealSheet');
+    const revealSub = document.getElementById('revealSub');
+    const revealName = document.getElementById('revealName');
+    const sealTimerEl = document.getElementById('sealTimer');
+    const sealFill = document.getElementById('sealFill');
+    const sealBtn = document.getElementById('sealBtn');
+
+    const openRosterBtn = document.getElementById('openRosterBtn');
+    const openHistoryBtn = document.getElementById('openHistoryBtn');
+    const rosterCountPill = document.getElementById('rosterCountPill');
+    const historyCountPill = document.getElementById('historyCountPill');
+
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
+    const bottomDrawer = document.getElementById('bottomDrawer');
+    const tabHistory = document.getElementById('tabHistory');
+    const tabRoster = document.getElementById('tabRoster');
+    const panelHistory = document.getElementById('panelHistory');
+    const panelRoster = document.getElementById('panelRoster');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    const historyFeed = document.getElementById('historyFeed');
+    const rosterGrid = document.getElementById('rosterGrid');
+    const dbStatusText = document.getElementById('dbStatusText');
+
+    const resetDbBtn = document.getElementById('resetDbBtn');
+    const confirmModal = document.getElementById('confirmModal');
+    const cancelResetBtn = document.getElementById('cancelResetBtn');
+    const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+    let historyRecords = [];
+    let verifiedPlayer = null;
+    let isSpinning = false;
+    let isUnwrapped = false;
+    let activeBoxIndex = -1;
+    let rotorAngle = 0; // radians
+    let angularVelocity = 0;
+    let sealInterval = null;
+    let pointerKick = 0;
+    let lastNotchIdx = 0;
+
+    // Smooth camera & box animation targets
+    let camTargetPos = BASE_CAM_POS.clone();
+    let camTargetLook = BASE_LOOK_AT.clone();
+    let lidOpenTarget = 0; // 0 = closed, -2.1 = open
+    resize3D();
+
+    /* ============================================================
+       6. NAME CHECK-IN GATE (EXACT 6 NAMES)
+    ============================================================ */
+    function normalizeName(s) {
+      return s.trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function validatePlayer(raw) {
+      const clean = normalizeName(raw);
+      if (!clean) return { state: 'empty' };
+      const match = PLAYERS.find((p) => p.toLowerCase() === clean);
+      if (match) {
+        if (historyRecords.some((r) => r.player === match)) {
+          return { state: 'done', player: match };
+        }
+        return { state: 'ok', player: match };
+      }
+      if (clean === 'aditya') return { state: 'hint_aditya' };
+      return { state: 'blocked' };
+    }
+
+    function showCheckinError(text) {
+      checkinCard.classList.remove('shake', 'verified');
+      void checkinCard.offsetWidth;
+      checkinCard.classList.add('shake');
+      checkinMsg.className = 'checkin-msg err';
+      checkinMsg.innerHTML = `<span>${text}</span>`;
+    }
+
+    function resetCheckIn() {
+      verifiedPlayer = null;
+      checkinCard.classList.remove('shake', 'verified');
+      playerNameInput.value = '';
+      playerNameInput.disabled = false;
+      verifyNameBtn.disabled = false;
+      verifyNameBtn.textContent = 'UNLOCK';
+      verifyNameBtn.classList.remove('switch-mode');
+      checkinMsg.className = 'checkin-msg';
+      checkinMsg.innerHTML = '<span>Enter your exact roster name before spinning.</span>';
+      spinBtn.disabled = true;
+      swipeHint.textContent = 'Check in first, then swipe 3D ring or tap Spin';
+    }
+
+    function handleCheckIn() {
+      if (isSpinning || isUnwrapped) return;
+
+      if (verifiedPlayer) {
+        resetCheckIn();
+        playerNameInput.focus();
+        return;
+      }
+
+      const res = validatePlayer(playerNameInput.value);
+      if (res.state === 'empty') {
+        showCheckinError('Type your name first — ring stays locked without it.');
+        playerNameInput.focus();
+        return;
+      }
+      if (res.state === 'hint_aditya') {
+        showCheckinError('Enter your full roster name: "Aditya P".');
+        playerNameInput.focus();
+        return;
+      }
+      if (res.state === 'blocked') {
+        showCheckinError('ACCESS DENIED — Only the 6 boys on the list can spin.');
+        return;
+      }
+      if (res.state === 'done') {
+        showCheckinError(`${res.player} already spun & sealed his pick. No re-spins.`);
+        return;
+      }
+
+      verifiedPlayer = res.player;
+      checkinCard.classList.remove('shake');
+      checkinCard.classList.add('verified');
+      playerNameInput.value = verifiedPlayer;
+      playerNameInput.disabled = true;
+      verifyNameBtn.textContent = 'SWITCH';
+      verifyNameBtn.classList.add('switch-mode');
+      checkinMsg.className = 'checkin-msg ok';
+      checkinMsg.innerHTML = `<span>Unlocked for ${verifiedPlayer} — swipe the 3D ring or tap Spin!</span>`;
+      spinBtn.disabled = false;
+      swipeHint.textContent = `Swipe 3D boxes left/right or tap Spin (${verifiedPlayer})`;
+    }
+
+    /* ============================================================
+       7. TOUCH / SWIPE + BUTTON SPIN PHYSICS
+    ============================================================ */
+    let isDragging = false;
+    let dragStartX = 0;
+    let lastDragX = 0;
+    let lastDragTime = 0;
+    let dragVelocity = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (isSpinning || isUnwrapped) return;
+      if (!verifiedPlayer) {
+        showCheckinError('Check in with your name above before spinning the 3D ring.');
+        return;
+      }
+      getAudio();
+      isDragging = true;
+      dragStartX = e.clientX;
+      lastDragX = e.clientX;
+      lastDragTime = performance.now();
+      dragVelocity = 0;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDragging || isSpinning || isUnwrapped) return;
+      const now = performance.now();
+      const dx = e.clientX - lastDragX;
+      const dt = Math.max(8, now - lastDragTime);
+      rotorAngle += dx * 0.011;
+      dragVelocity = (dx / dt) * 16;
+      lastDragX = e.clientX;
+      lastDragTime = now;
+
+      const notch = Math.floor(rotorAngle / (SECTOR_RAD * 0.5));
+      if (notch !== lastNotchIdx) {
+        lastNotchIdx = notch;
+        pointerKick = 0.55;
+        playBellTick(0.4);
+      }
+    });
+
+    function endDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      if (Math.abs(dragVelocity) > 0.25 && verifiedPlayer && !isSpinning) {
+        launchSpin(dragVelocity * 0.28);
+      }
+    }
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    function launchSpin(initialKick = 0) {
+      if (isSpinning || isUnwrapped) return;
+      if (!verifiedPlayer) {
+        showCheckinError('Check in with your name first — ring will not spin without it.');
+        return;
+      }
+      getAudio();
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      verifyNameBtn.disabled = true;
+      swipeHint.textContent = 'Spinning 3D gift ring...';
+
+      const dir = initialKick < 0 ? -1 : 1;
+      const baseSpeed = Math.max(0.32, Math.min(0.58, 0.36 + Math.abs(initialKick) * 0.35));
+      angularVelocity = dir * (baseSpeed + Math.random() * 0.14);
+    }
+
+    async function completeSpin() {
+      isSpinning = false;
+      isUnwrapped = true;
+
+      // Determine which 3D box sits closest to front slot (angle mod 2PI -> nearest index)
+      const norm = ((-rotorAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      activeBoxIndex = Math.round(norm / SECTOR_RAD) % 6;
+
+      // Smoothly snap exact angle so chosen box faces front camera dead-on
+      const targetSnap = -activeBoxIndex * SECTOR_RAD;
+      const fullTurns = Math.round((rotorAngle - targetSnap) / (Math.PI * 2));
+      rotorAngle = targetSnap + fullTurns * Math.PI * 2;
+      rotorGroup.rotation.y = rotorAngle;
+
+      // Zoom camera in toward the front unwrapped box + pop its 3D lid!
+      camTargetPos.set(0, 2.15, 5.15);
+      camTargetLook.set(0, 0.45, 2.02);
+      lidOpenTarget = -2.15;
+
+      const box = giftBoxes[activeBoxIndex];
+      const worldPos = new THREE.Vector3();
+      box.group.getWorldPosition(worldPos);
+      trigger3DSparkBurst(worldPos);
+      playUnwrapChime();
+
+      // Log into Browser DB (without saving/exposing target!)
+      const spinnerName = verifiedPlayer;
+      const targetName = ASSIGNMENT_MAP[spinnerName];
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      const slangFn = SLANG_LINES[historyRecords.length % SLANG_LINES.length];
+
+      await dbInsert({
+        player: spinnerName,
+        timeLabel: `Dec 16 • ${timeStr}`,
+        message: slangFn(spinnerName),
+        createdAt: now.toISOString()
+      });
+
+      historyRecords = await dbGetAll();
+      renderRosterAndLogs();
+
+      // Open Eyes-Only Reveal Sheet after brief 3D box-open beat
+      setTimeout(() => {
+        showReveal(spinnerName, targetName);
+      }, 420);
+    }
+
+    function showReveal(spinner, target) {
+      clearInterval(sealInterval);
+      revealSub.textContent = `Secret Santa pick for ${spinner} — get a gift for:`;
+      revealName.textContent = target;
+      revealSheet.classList.add('open');
+
+      let left = 25;
+      sealTimerEl.textContent = left;
+      sealFill.style.transform = 'scaleX(1)';
+
+      sealInterval = setInterval(() => {
+        left -= 1;
+        sealTimerEl.textContent = Math.max(0, left);
+        sealFill.style.transform = `scaleX(${Math.max(0, left / 25)})`;
+        if (left <= 0) sealAndReset();
+      }, 1000);
+    }
+
+    function sealAndReset() {
+      clearInterval(sealInterval);
+      revealSheet.classList.remove('open');
+      revealName.textContent = '-------';
+      lidOpenTarget = 0;
+      camTargetPos.copy(BASE_CAM_POS);
+      camTargetLook.copy(BASE_LOOK_AT);
+      setTimeout(() => {
+        isUnwrapped = false;
+        activeBoxIndex = -1;
+        resetCheckIn();
+      }, 360);
+    }
+
+    /* ============================================================
+       8. 3D RENDER & PHYSICS LOOP
+    ============================================================ */
+    const clock = new THREE.Clock();
+    const currentLookAt = BASE_LOOK_AT.clone();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Spin deceleration physics
+      if (isSpinning) {
+        rotorAngle += angularVelocity;
+        angularVelocity *= 0.976; // silky long coast
+
+        const notch = Math.floor(rotorAngle / (SECTOR_RAD * 0.5));
+        if (notch !== lastNotchIdx) {
+          lastNotchIdx = notch;
+          pointerKick = 0.65;
+          playBellTick(Math.min(1, Math.abs(angularVelocity) * 2.4));
+        }
+
+        if (Math.abs(angularVelocity) < 0.0045) {
+          angularVelocity = 0;
+          completeSpin();
+        }
+      } else if (!isDragging && !isUnwrapped && !verifiedPlayer) {
+        // Gentle showcase rotation before someone checks in
+        rotorAngle += 0.0022;
+      }
+
+      rotorGroup.rotation.y = rotorAngle;
+
+      // Center Star gentle float
+      starOrnament.rotation.y = t * 0.9;
+      starOrnament.position.y = 0.88 + Math.sin(t * 2.2) * 0.04;
+
+      // Pointer spring recoil
+      pointerKick *= 0.82;
+      pointerGroup.rotation.x = -pointerKick;
+
+      // Twinkling Fairy Bulbs
+      for (const b of fairyBulbs) {
+        const speed = isSpinning ? 12 : 3.2;
+        const glow = 0.75 + 0.75 * Math.sin(t * speed + b.phase);
+        b.mesh.material.emissiveIntensity = b.baseColor * glow;
+      }
+
+      // Gift Box Lid & Inner Glow Animation
+      for (const b of giftBoxes) {
+        const isChosen = b.index === activeBoxIndex && isUnwrapped;
+        const targetLid = isChosen ? lidOpenTarget : 0;
+        b.lidPivot.rotation.x += (targetLid - b.lidPivot.rotation.x) * 0.14;
+
+        const targetGlowScale = isChosen && lidOpenTarget < -0.5 ? 1 : 0.01;
+        b.glowOrb.scale.lerp(new THREE.Vector3(targetGlowScale, targetGlowScale, targetGlowScale), 0.14);
+        b.glowOrb.rotation.y = t * 2.2;
+        b.glowOrb.position.y = isChosen ? 0.42 + Math.sin(t * 4) * 0.05 : 0.05;
+      }
+
+      // Smooth Camera Transitions
+      camera.position.lerp(camTargetPos, 0.08);
+      currentLookAt.lerp(camTargetLook, 0.08);
+      camera.lookAt(currentLookAt);
+
+      // 3D Snowfall
+      const snowAttr = snowGeo.getAttribute('position');
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        let y = snowAttr.getY(i) - snowSpeeds[i];
+        let x = snowAttr.getX(i) + Math.sin(t + i) * 0.003;
+        if (y < -4.5) {
+          y = 5.5;
+          x = (Math.random() - 0.5) * 14;
+        }
+        snowAttr.setXY(i, x, y);
+      }
+      snowAttr.needsUpdate = true;
+
+      // Sparkle Burst Update
+      if (sparkMat.opacity > 0.01) {
+        const spAttr = sparkGeo.getAttribute('position');
+        for (let i = 0; i < SPARK_COUNT; i++) {
+          spAttr.setXYZ(
+            i,
+            spAttr.getX(i) + sparkVel[i].x,
+            spAttr.getY(i) + sparkVel[i].y,
+            spAttr.getZ(i) + sparkVel[i].z
+          );
+          sparkVel[i].y -= 0.0022;
+        }
+        spAttr.needsUpdate = true;
+        sparkMat.opacity *= 0.965;
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    /* ============================================================
+       9. RENDER ROSTER & INDEXEDDB HISTORY
+    ============================================================ */
+    function renderRosterAndLogs() {
+      const lockedSet = new Set(historyRecords.map((r) => r.player));
+      rosterCountPill.textContent = `${lockedSet.size} / ${PLAYERS.length}`;
+      historyCountPill.textContent = `${historyRecords.length} ${historyRecords.length === 1 ? 'LOG' : 'LOGS'}`;
+      dbStatusText.textContent = `${useLS ? 'LOCAL STORAGE' : 'INDEXEDDB'} CONNECTED • ${historyRecords.length} RECORDS`;
+
+      rosterGrid.innerHTML = '';
+      PLAYERS.forEach((name) => {
+        const locked = lockedSet.has(name);
+        const card = document.createElement('div');
+        card.className = `roster-card ${locked ? 'locked' : ''}`;
+        const nm = document.createElement('div');
+        nm.className = 'roster-name';
+        nm.textContent = name;
+        const st = document.createElement('div');
+        st.className = 'roster-status';
+        st.textContent = locked ? 'LOCKED IN' : 'WAITING';
+        card.append(nm, st);
+        rosterGrid.appendChild(card);
+      });
+
+      historyFeed.innerHTML = '';
+      if (historyRecords.length === 0) {
+        historyFeed.innerHTML = '<div class="history-empty">No spins logged yet. First bro to check in spins the 3D gift ring.</div>';
+        return;
+      }
+
+      [...historyRecords].reverse().forEach((rec) => {
+        const card = document.createElement('div');
+        card.className = 'history-card';
+        const top = document.createElement('div');
+        top.className = 'history-top';
+        const who = document.createElement('span');
+        who.className = 'history-who';
+        who.textContent = rec.player;
+        const tm = document.createElement('span');
+        tm.className = 'history-time';
+        tm.textContent = rec.timeLabel;
+        const msg = document.createElement('div');
+        msg.className = 'history-msg';
+        msg.textContent = rec.message;
+        top.append(who, tm);
+        card.append(top, msg);
+        historyFeed.appendChild(card);
+      });
+    }
+
+    /* ============================================================
+       10. DRAWER, DISCLAIMER & EVENT WIRING
+    ============================================================ */
+    function openDrawer(tab = 'history') {
+      if (tab === 'roster') {
+        tabRoster.classList.add('active');
+        tabHistory.classList.remove('active');
+        panelRoster.style.display = 'block';
+        panelHistory.style.display = 'none';
+      } else {
+        tabHistory.classList.add('active');
+        tabRoster.classList.remove('active');
+        panelHistory.style.display = 'block';
+        panelRoster.style.display = 'none';
+      }
+      drawerBackdrop.classList.add('open');
+      bottomDrawer.classList.add('open');
+    }
+
+    function closeDrawer() {
+      drawerBackdrop.classList.remove('open');
+      bottomDrawer.classList.remove('open');
+    }
+
+    enterVaultBtn.addEventListener('click', () => {
+      getAudio();
+      disclaimerOverlay.classList.add('hidden');
+      setTimeout(() => playerNameInput.focus(), 260);
+    });
+
+    rulesOpenBtn.addEventListener('click', () => {
+      disclaimerOverlay.classList.remove('hidden');
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      sfxOn = !sfxOn;
+      soundToggleBtn.textContent = sfxOn ? 'SFX: ON' : 'SFX: OFF';
+    });
+
+    verifyNameBtn.addEventListener('click', handleCheckIn);
+    playerNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleCheckIn();
+      }
+    });
+
+    spinBtn.addEventListener('click', () => launchSpin(0));
+    sealBtn.addEventListener('click', sealAndReset);
+
+    openRosterBtn.addEventListener('click', () => openDrawer('roster'));
+    openHistoryBtn.addEventListener('click', () => openDrawer('history'));
+    tabHistory.addEventListener('click', () => openDrawer('history'));
+    tabRoster.addEventListener('click', () => openDrawer('roster'));
+    closeDrawerBtn.addEventListener('click', closeDrawer);
+    drawerBackdrop.addEventListener('click', closeDrawer);
+
+    resetDbBtn.addEventListener('click', () => confirmModal.classList.add('open'));
+    cancelResetBtn.addEventListener('click', () => confirmModal.classList.remove('open'));
+    confirmResetBtn.addEventListener('click', async () => {
+      await dbWipe();
+      historyRecords = [];
+      sealAndReset();
+      renderRosterAndLogs();
+      confirmModal.classList.remove('open');
+    });
+
+    async function boot() {
+      await openDB();
+      historyRecords = await dbGetAll();
+      renderRosterAndLogs();
+    }
+    boot();
+  </script>
+</body>
+</html>
