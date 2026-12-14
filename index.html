@@ -448,7 +448,7 @@
       position: relative;
       z-index: 15;
       flex-shrink: 0;
-      padding: 6px 12px max(12px, env(safe-area-inset-bottom));
+      padding: 6px 12px calc(14px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -1157,7 +1157,7 @@
           <span>6 Boys</span>
           <span id="rosterCountPill" class="pill-count">0 / 6</span>
         </button>
-        <button id="openHistoryBtn" class="drawer-trigger" type="button">
+        <button id="openHistoryBtn" class="drawer-trigger" type="button" style="display:none;">
           <span>History DB</span>
           <span id="historyCountPill" class="pill-count">0 LOGS</span>
         </button>
@@ -1233,8 +1233,8 @@
       <div class="drawer-handle"></div>
       <div class="drawer-head">
         <div class="drawer-tabs">
-          <button id="tabHistory" class="drawer-tab active" type="button">History Log</button>
-          <button id="tabRoster" class="drawer-tab" type="button">6 Boys Roster</button>
+          <button id="tabHistory" class="drawer-tab" type="button" style="display:none;">History Log</button>
+          <button id="tabRoster" class="drawer-tab active" type="button">6 Boys Roster</button>
         </div>
         <button id="closeDrawerBtn" class="drawer-close" type="button">CLOSE</button>
       </div>
@@ -1574,10 +1574,19 @@
         checkinMsg.innerHTML = `<span>${text}</span>`;
       }
 
+      function setBharatAdminUI(enabled) {
+        isBharatAdmin = Boolean(enabled);
+        openHistoryBtn.style.display = isBharatAdmin ? 'flex' : 'none';
+        tabHistory.style.display = isBharatAdmin ? 'inline-block' : 'none';
+        resetDbBtn.style.display = isBharatAdmin ? 'inline-block' : 'none';
+        if (!isBharatAdmin && bottomDrawer.classList.contains('open')) {
+          openDrawer('roster');
+        }
+      }
+
       function resetCheckIn() {
         verifiedPlayer = null;
-        isBharatAdmin = false;
-        resetDbBtn.style.display = 'none';
+        setBharatAdminUI(false);
         checkinCard.classList.remove('shake', 'verified');
         playerNameInput.value = '';
         playerNameInput.disabled = false;
@@ -1599,8 +1608,7 @@
           return;
         }
 
-        isBharatAdmin = false;
-        resetDbBtn.style.display = 'none';
+        setBharatAdminUI(false);
 
         const res = validatePlayer(playerNameInput.value);
         if (res.state === 'empty') {
@@ -1619,20 +1627,17 @@
         }
         if (res.state === 'done') {
           if (res.player === 'Bharat') {
-            isBharatAdmin = true;
-            resetDbBtn.style.display = 'inline-block';
-            showCheckinError('Bharat already spun (no re-spins). Admin Reset DB is unlocked in History DB.');
+            setBharatAdminUI(true);
+            showCheckinError('Bharat already spun (no re-spins). History DB & Reset unlocked below.');
           } else {
-            isBharatAdmin = false;
-            resetDbBtn.style.display = 'none';
+            setBharatAdminUI(false);
             showCheckinError(`${res.player} already spun & sealed his pick. No re-spins.`);
           }
           return;
         }
 
         verifiedPlayer = res.player;
-        isBharatAdmin = verifiedPlayer === 'Bharat';
-        resetDbBtn.style.display = isBharatAdmin ? 'inline-block' : 'none';
+        setBharatAdminUI(verifiedPlayer === 'Bharat');
         checkinCard.classList.remove('shake');
         checkinCard.classList.add('verified');
         playerNameInput.value = verifiedPlayer;
@@ -2311,17 +2316,18 @@
       /* ============================================================
          10. DRAWER, DISCLAIMER & BOOTSTRAP
       ============================================================ */
-      function openDrawer(tab = 'history') {
-        if (tab === 'roster') {
-          tabRoster.classList.add('active');
-          tabHistory.classList.remove('active');
-          panelRoster.style.display = 'block';
-          panelHistory.style.display = 'none';
-        } else {
+      function openDrawer(tab = 'roster') {
+        const effectiveTab = isBharatAdmin ? tab : 'roster';
+        if (effectiveTab === 'history') {
           tabHistory.classList.add('active');
           tabRoster.classList.remove('active');
           panelHistory.style.display = 'block';
           panelRoster.style.display = 'none';
+        } else {
+          tabRoster.classList.add('active');
+          tabHistory.classList.remove('active');
+          panelRoster.style.display = 'block';
+          panelHistory.style.display = 'none';
         }
         drawerBackdrop.classList.add('open');
         bottomDrawer.classList.add('open');
@@ -2358,8 +2364,14 @@
       sealBtn.addEventListener('click', sealAndReset);
 
       openRosterBtn.addEventListener('click', () => openDrawer('roster'));
-      openHistoryBtn.addEventListener('click', () => openDrawer('history'));
-      tabHistory.addEventListener('click', () => openDrawer('history'));
+      openHistoryBtn.addEventListener('click', () => {
+        if (!isBharatAdmin) return;
+        openDrawer('history');
+      });
+      tabHistory.addEventListener('click', () => {
+        if (!isBharatAdmin) return;
+        openDrawer('history');
+      });
       tabRoster.addEventListener('click', () => openDrawer('roster'));
       closeDrawerBtn.addEventListener('click', closeDrawer);
       drawerBackdrop.addEventListener('click', closeDrawer);
